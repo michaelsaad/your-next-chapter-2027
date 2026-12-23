@@ -100,6 +100,25 @@ function sideBySide(side: 'left' | 'right'): Electron.Rectangle {
   return { x: side === 'left' ? a.x : a.x + width, y: a.y + Math.round((a.height - height) / 2), width, height }
 }
 
+/** The big screen when it shares the laptop with the main window; null while a projector has it. */
+const besideWall = (): BrowserWindow | null => (wallWindow && !wallWindow.isDestroyed() && !externalDisplay() ? wallWindow : null)
+
+/** On one screen the two windows act as one: a single taskbar button minimises, restores and raises both. */
+function keepTogether(win: BrowserWindow): void {
+  win.on('minimize', () => besideWall()?.hide())
+  win.on('restore', () => {
+    if (!wallWindow || wallWindow.isDestroyed()) openWall()
+    else besideWall()?.showInactive()
+    win.focus()
+  })
+  win.on('focus', () => {
+    const wall = besideWall()
+    if (!wall?.isVisible() || wall.isFullScreen() || win.isMaximized() || win.isFullScreen()) return
+    wall.moveTop()
+    win.moveTop()
+  })
+}
+
 function createMainWindow(): BrowserWindow {
   const win = new BrowserWindow({
     width: 1440,
@@ -115,6 +134,7 @@ function createMainWindow(): BrowserWindow {
   })
   brandWindow(win)
   fitZoom(win)
+  keepTogether(win)
   win.once('ready-to-show', () => {
     useLaptopScreen(win)
     win.show()
@@ -158,12 +178,18 @@ function openWall(): void {
     icon: ICON,
     autoHideMenuBar: true,
     frame: false,
+    skipTaskbar: true,
     fullscreen: Boolean(external),
     webPreferences: { preload: join(__dirname, '../preload/index.js'), sandbox: false, contextIsolation: true }
   })
   wallWindow = win
   brandWindow(win)
   win.on('page-title-updated', (e) => e.preventDefault())
+  win.on('focus', () => {
+    if (besideWall() !== win || win.isFullScreen() || !mainWindow || mainWindow.isDestroyed() || mainWindow.isMinimized()) return
+    mainWindow.moveTop()
+    win.moveTop()
+  })
   if (!external) fitZoom(win)
   else win.once('ready-to-show', coverProjector)
   if (external) {
@@ -256,8 +282,9 @@ app.on('window-all-closed', () => {
 if (!app.requestSingleInstanceLock()) app.quit()
 else
   app.on('second-instance', () => {
-    if (mainWindow) {
+    if (mainWindow && !mainWindow.isDestroyed()) {
       if (mainWindow.isMinimized()) mainWindow.restore()
+      if (!wallWindow || wallWindow.isDestroyed()) openWall()
       mainWindow.focus()
     }
   })
