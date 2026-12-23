@@ -1,0 +1,28 @@
+appId: app.yournextchapter.desktop
+productName: Your Next Chapter 2027
+directories:
+  buildResources: resources
+  output: dist
+files:
+  - out/**
+  - package.json
+  - '!**/*.map'
+extraResources:
+  - from: whisper
+    to: whisper
+    filter: ['*.exe', '*.dll', '*.bin']
+  - from: cutout
+    to: cutout
+asarUnpack:
+  - node_modules/sql.js/dist/*.wasm
+win:
+  icon: resources/icon.ico
+  target:
+    - nsis
+    - portable
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  shortcutName: Your Next Chapter 2027
+portable:
+  artifactName: YourNextChapter-2027-portable.exe

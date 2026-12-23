@@ -1,0 +1,96 @@
+@import 'tailwindcss' source(none);
+@source './';
+
+@theme {
+  --color-ink: #0b1220;
+  --color-ink-2: #121d30;
+  --color-ink-3: #1a2840;
+  --color-gold: #d6b66f;
+  --color-gold-soft: #f3e2b3;
+  --color-gold-deep: #a8833a;
+  --color-cream: #f5f1e8;
+  --color-mist: #9aa6bd;
+  --color-rose: #f08aa6;
+
+  --font-ar: 'Cairo', system-ui, sans-serif;
+  --font-display: 'Reem Kufi', 'Cairo', sans-serif;
+  --font-serif: 'Playfair Display', Georgia, serif;
+  --font-en: 'Outfit', 'Cairo', sans-serif;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-ink);
+  color: var(--color-cream);
+  font-family: var(--font-ar);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+input,
+textarea,
+select {
+  user-select: text;
+}
+
+/* Gold foil text */
+.text-foil {
+  background: linear-gradient(100deg, #a8833a 0%, #f3e2b3 22%, #d6b66f 40%, #fff6da 52%, #d6b66f 64%, #a8833a 100%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: foil 6s ease-in-out infinite;
+}
+
+@keyframes foil {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+.glass {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
+  border: 1px solid rgba(214, 182, 111, 0.18);
+  backdrop-filter: blur(14px);
+}
+
+.btn-gold {
+  background: linear-gradient(180deg, #f3e2b3, #d6b66f 55%, #b8933f);
+  color: #1a1407;
+  box-shadow:
+    0 10px 40px -10px rgba(214, 182, 111, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.btn-gold:hover {
+  filter: brightness(1.06);
+}
+
+.ltr {
+  direction: ltr;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 3px;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(214, 182, 111, 0.25);
+  border-radius: 8px;
+}

@@ -1,0 +1,65 @@
+# Dependencies and build output
+node_modules/
+out/
+out-*/
+dist/
+.vite/
+*.tsbuildinfo
+coverage/
+
+# Logs, temp and editor files
+*.log
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.claude/
+
+# Local settings and secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Members' photos, videos with real members, old copies: never commit or publish
+private/
+demo/
+backups/
+
+# whisper.cpp engine and model, 2.2 GB (see docs/SETUP.md)
+whisper/
+
+# Downloaded background-removal package; only cutout/worker.cjs is ours
+cutout/*
+!cutout/worker.cjs
+
+# App data
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.db
+*.db-*
+
+# Recordings and video
+*.wav
+*.webm
+*.ogg
+*.mp3
+*.m4a
+*.flac
+*.mp4
+*.mov
+*.mkv
+
+# Model files
+*.bin
+*.gguf
+*.ggml
+*.onnx
+*.safetensors
+*.pt
+
+# Your own names and logos (see docs/SETUP.md)
+branding/
