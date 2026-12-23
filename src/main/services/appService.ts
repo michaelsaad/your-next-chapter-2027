@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync } from 'node:fs'
 import { readFile, rm, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { basename, dirname, join, normalize } from 'node:path'
 import { type Earlier, InsightEngine } from '@shared/ai/insight'
 import { ReaderEngine } from '@shared/ai/reader'
 import type { SurveyInput } from '@shared/ai/types'
@@ -44,6 +44,21 @@ export class AppService {
     private readonly notify: () => void = () => {}
   ) {
     for (const d of [paths.audioDir, paths.photoDir]) mkdirSync(d, { recursive: true })
+    this.followMovedPhotos()
+  }
+
+  /** Photos are saved with their full path: when the data folder was moved or restored elsewhere, point to the files in it. */
+  private followMovedPhotos(): void {
+    const here = (path: string | null): string | null => {
+      if (!path || dirname(normalize(path)) === normalize(this.paths.photoDir)) return path
+      const moved = join(this.paths.photoDir, basename(path))
+      return existsSync(moved) ? moved : path
+    }
+    for (const p of this.repo.participants.list()) {
+      const [photoPath, source] = [here(p.photoPath), here(p.photoSource)]
+      if (photoPath !== p.photoPath) this.repo.participants.update(p.id, { photoPath })
+      if (source !== p.photoSource) this.repo.participants.setSource(p.id, source, p.photoFrame)
+    }
   }
 
   // ---------- engine ----------

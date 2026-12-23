@@ -1,5 +1,5 @@
 import { Lock } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { BRAND } from '@shared/brand'
 import { api } from '@/lib/api'
@@ -19,10 +19,19 @@ const plain = (s: string): string =>
 export function StaffGate({ onPass, onClose }: { onPass: () => void; onClose: () => void }): React.JSX.Element {
   const [value, setValue] = useState('')
   const [wrong, setWrong] = useState(false)
+  const [choosing, setChoosing] = useState(false)
+
+  useEffect(() => {
+    void api.settings.get().then((s) => setChoosing(!s.staffPassword))
+  }, [])
 
   const check = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault()
     const { staffPassword } = await api.settings.get()
+    if (!staffPassword) {
+      await api.settings.set({ staffPassword: value.trim() })
+      return onPass()
+    }
     if (plain(value) === plain(staffPassword)) return onPass()
     setWrong(true)
     setValue('')
@@ -33,6 +42,7 @@ export function StaffGate({ onPass, onClose }: { onPass: () => void; onClose: ()
       <form onSubmit={(e) => void check(e)} role="dialog" aria-label={`باسورد ال${BRAND.team}`} className="w-full max-w-sm rounded-3xl border border-white/10 p-8 text-center" style={{ backgroundColor: '#12122a' }}>
         <Lock className="mx-auto h-9 w-9 text-gold" />
         <h2 className="mt-4 text-xl font-bold text-cream">لل{BRAND.team} بس</h2>
+        {choosing && <p className="mt-2 text-sm text-mist">أول مرة: اختار باسورد، وهيبقى هو المطلوب بعد كده.</p>}
         <input
           type="password"
           autoFocus

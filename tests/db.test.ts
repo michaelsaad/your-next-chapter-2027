@@ -1,4 +1,4 @@
-import { mkdtempSync, existsSync, rmSync } from 'node:fs'
+import { cpSync, mkdtempSync, existsSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -27,6 +27,19 @@ describe('database + app service', () => {
     const s = svc.activeSession()
     expect(s.status).toBe('active')
     expect(s.year).toBe(2027)
+  })
+
+  it('finds the photos again after the data folder was moved', async () => {
+    const p = await svc.createParticipant({ name: 'صورة منقولة', gender: 'm', photo: 'data:image/png;base64,iVBORw0KGgo=' })
+    db.flush()
+    const moved = mkdtempSync(join(tmpdir(), 'nc-moved-'))
+    cpSync(dir, moved, { recursive: true })
+    const copy = await Db.open(join(moved, 'test.sqlite'))
+    const repo = createRepositories(copy)
+    new AppService(repo, { audioDir: join(moved, 'audio'), photoDir: join(moved, 'photos') })
+    expect(repo.participants.get(p.id)?.photoPath?.startsWith(join(moved, 'photos'))).toBe(true)
+    copy.close()
+    rmSync(moved, { recursive: true, force: true })
   })
 
   it('stores answers (re-recording replaces) and audio files', async () => {

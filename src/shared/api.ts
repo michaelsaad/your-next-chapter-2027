@@ -170,7 +170,11 @@ export interface AppApi {
     cards(sessionId: number): Promise<WallCard[]>
     /** The person pressed "enter 2027": their card may now appear on the wall. */
     admit(resultId: number): Promise<void>
+    /** Opens the big screen, or brings it back into view. */
     open(): Promise<void>
+    /** Puts it away until someone opens it again or the app restarts. */
+    close(): Promise<void>
+    isOpen(): Promise<boolean>
   }
   files: {
     savePng(dataUrl: string, suggestedName: string): Promise<string | null>

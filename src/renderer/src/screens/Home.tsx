@@ -5,6 +5,7 @@ import { Backdrop } from '@/components/Backdrop'
 import { BrandBar } from '@/components/Brand'
 import { BRAND } from '@shared/brand'
 import { StaffGate } from '@/components/StaffGate'
+import { WallControl } from '@/components/WallControl'
 import { Fireworks, type FireworksHandle } from '@/components/Fireworks'
 import { useApp } from '@/store/app'
 
@@ -32,7 +33,8 @@ export function Home(): React.JSX.Element {
   const go = useApp((s) => s.go)
   const fw = useRef<FireworksHandle>(null)
   const cd = useCountdown()
-  const [gate, setGate] = useState(false)
+  const [gate, setGate] = useState<'admin' | 'wall' | null>(null)
+  const [wallControl, setWallControl] = useState(false)
 
   useEffect(() => {
     const t = setTimeout(() => fw.current?.celebrate(6), 900)
@@ -41,7 +43,17 @@ export function Home(): React.JSX.Element {
 
   return (
     <div className="relative flex h-full flex-col items-center overflow-hidden">
-      {gate && <StaffGate onPass={() => go('admin')} onClose={() => setGate(false)} />}
+      {gate && (
+        <StaffGate
+          onPass={() => {
+            if (gate === 'admin') return go('admin')
+            setGate(null)
+            setWallControl(true)
+          }}
+          onClose={() => setGate(null)}
+        />
+      )}
+      {wallControl && <WallControl onClose={() => setWallControl(false)} />}
       <Backdrop />
       <Fireworks ref={fw} rate={0.9} />
 
@@ -147,7 +159,7 @@ export function Home(): React.JSX.Element {
       <footer className="relative z-10 flex w-full shrink-0 items-center justify-between px-8 pb-[clamp(0.5rem,2.5vh,1.5rem)] text-xs text-mist/70">
         <div className="flex gap-2">
           <button
-            onClick={() => setGate(true)}
+            onClick={() => setGate('admin')}
             className="rounded-full p-2 opacity-40 transition hover:bg-white/5 hover:text-cream hover:opacity-100"
             title={`لل${BRAND.team}`}
             aria-label={`لوحة ال${BRAND.team}`}
@@ -155,7 +167,7 @@ export function Home(): React.JSX.Element {
             <Lock className="h-4 w-4" />
           </button>
           <button
-            onClick={() => go('wall')}
+            onClick={() => setGate('wall')}
             className="flex items-center gap-1.5 rounded-full px-3 py-1.5 transition hover:bg-white/5 hover:text-cream"
           >
             <MonitorPlay className="h-4 w-4" /> شاشة العرض

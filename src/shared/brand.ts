@@ -18,6 +18,8 @@ export interface Brand {
   respected: string[]
   /** Machine-readable line of the entry permit, Latin capitals with `<` between words. */
   permitCode: string
+  /** Organisers' password until one is saved in the settings. Empty: the first person at the lock chooses it. */
+  staffPassword: string
 }
 
 const DEFAULTS: Brand = {
@@ -29,7 +31,8 @@ const DEFAULTS: Brand = {
   team: 'منظمين',
   audience: 'شباب في سهرة رأس السنة',
   respected: ['المنظمين', 'السهرة', 'المكان'],
-  permitCode: 'HAPPY<NEW<YEAR'
+  permitCode: 'HAPPY<NEW<YEAR',
+  staffPassword: ''
 }
 
 const own = import.meta.glob<Partial<Brand>>('../../branding/brand.json', { eager: true, import: 'default' })

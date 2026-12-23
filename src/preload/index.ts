@@ -29,7 +29,7 @@ const api: AppApi = {
   },
   ai: { analyze: call('ai.analyze') },
   results: { list: call('results.list'), forParticipant: call('results.forParticipant'), setStatus: call('results.setStatus') },
-  wall: { cards: call('wall.cards'), admit: call('wall.admit'), open: call('wall.open') },
+  wall: { cards: call('wall.cards'), admit: call('wall.admit'), open: call('wall.open'), close: call('wall.close'), isOpen: call('wall.isOpen') },
   files: { savePng: call('files.savePng'), chooseFolder: call('files.chooseFolder'), writePng: call('files.writePng'), reveal: call('files.reveal'), fullSize: call('files.fullSize') },
   settings: { modelStatus: call('settings.modelStatus'), speechStatus: call('settings.speechStatus'), get: call('settings.get'), set: call('settings.set') },
   demo: { seed: call('demo.seed'), clear: call('demo.clear') },

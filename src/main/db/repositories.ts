@@ -336,7 +336,7 @@ export const DEFAULT_SETTINGS: Settings = {
   ollamaModel: 'gemma4-e4b',
   micDeviceId: '',
   allowTyping: true,
-  staffPassword: 'let me in'
+  staffPassword: BRAND.staffPassword
 }
 
 export class SettingsRepository {

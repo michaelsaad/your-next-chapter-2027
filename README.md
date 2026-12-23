@@ -226,10 +226,10 @@ $env:MODEL = 'gemma4-e4b'; npx vitest run tests/insight-eval.test.ts --disable-c
 
 ## Data and privacy
 
-Data is kept in `%APPDATA%\Your Next Chapter 2027\`: the database, recordings and photos.
+Data is kept in `%APPDATA%\Your Next Chapter 2027\`: the database, recordings and photos. When running from source, a `private/data/` folder in the project is used instead if it exists; git ignores it.
 
 - The app talks only to `127.0.0.1`, unless the Ollama address is changed in the settings.
 - The wall receives a name, a photo and the resolution, never the reading or the answers.
 - Organisers with the password can read answers and play saved recordings.
-- Files are not encrypted. The default password is in `src/main/db/repositories.ts` and should be changed; it is a simple gate, not strong security.
+- Files are not encrypted. There is no default password: the first person to open the organisers' panel chooses one. It is a simple gate, not strong security.
 - Real photos, recordings and databases are ignored by git. Demo data and tests use invented people only.

@@ -36,7 +36,7 @@ export function createBrowserApi(): AppApi {
     ollamaModel: '',
     micDeviceId: '',
     allowTyping: true,
-    staffPassword: 'let me in'
+    staffPassword: BRAND.staffPassword
   }
   const engine = new ReaderEngine()
 
@@ -163,6 +163,8 @@ export function createBrowserApi(): AppApi {
     },
     wall: {
       admit: async () => undefined,
+      close: async () => undefined,
+      isOpen: async () => false,
       cards: async () =>
         results
           .filter((r) => r.isApproved)

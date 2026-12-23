@@ -1,4 +1,5 @@
 import { app, BrowserWindow, Menu, net, protocol, screen, session } from 'electron'
+import { existsSync } from 'node:fs'
 import { join, normalize, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { Db } from './db/database'
@@ -33,8 +34,16 @@ protocol.registerSchemesAsPrivileged([
   { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }
 ])
 
+// Run from source, the data can live next to the app in the git-ignored private/data. Windows gives programs started
+// from inside some other apps their own copy of AppData, and the names would seem to vanish.
+const localData = join(__dirname, '../../private/data')
+if (!app.isPackaged && !app.commandLine.hasSwitch('user-data-dir') && existsSync(localData)) app.setPath('userData', localData)
+
 let mainWindow: BrowserWindow | null = null
 let wallWindow: BrowserWindow | null = null
+/** An organiser closed the big screen on purpose: it stays away until they open it again. */
+let wallPutAway = false
+let quitting = false
 let db: Db | null = null
 
 const rendererUrl = (query = ''): string =>
@@ -106,12 +115,21 @@ const besideWall = (): BrowserWindow | null => (wallWindow && !wallWindow.isDest
 /** On one screen the two windows act as one: a single taskbar button minimises, restores and raises both. */
 function keepTogether(win: BrowserWindow): void {
   win.on('minimize', () => besideWall()?.hide())
+  // Windows does not report every way back from the taskbar as "restore", so each of them checks.
+  const bringBack = (): void => {
+    if (win.isDestroyed() || win.isMinimized() || wallPutAway) return
+    const wall = besideWall()
+    if (wall && !wall.isVisible()) wall.showInactive()
+  }
   win.on('restore', () => {
-    if (!wallWindow || wallWindow.isDestroyed()) openWall()
-    else besideWall()?.showInactive()
+    if (!wallPutAway && (!wallWindow || wallWindow.isDestroyed())) openWall()
+    bringBack()
     win.focus()
   })
+  win.on('show', bringBack)
+  win.on('maximize', bringBack)
   win.on('focus', () => {
+    bringBack()
     const wall = besideWall()
     if (!wall?.isVisible() || wall.isFullScreen() || win.isMaximized() || win.isFullScreen()) return
     wall.moveTop()
@@ -155,6 +173,7 @@ function createMainWindow(): BrowserWindow {
  * With one screen only the two views sit side by side, so it never hides the participant's laptop view.
  */
 function openWall(): void {
+  wallPutAway = false
   const primary = screen.getPrimaryDisplay()
   const external = externalDisplay()
   if (!external && mainWindow && !mainWindow.isDestroyed()) {
@@ -165,8 +184,13 @@ function openWall(): void {
   if (wallWindow && !wallWindow.isDestroyed()) {
     // Reopen if the projector was plugged in or out since.
     if (screen.getDisplayMatching(wallWindow.getBounds()).id === (external ?? primary).id) {
-      coverProjector()
-      return wallWindow.focus()
+      if (external) coverProjector()
+      else {
+        wallWindow.setFullScreen(false)
+        wallWindow.setBounds(sideBySide('left'))
+      }
+      wallWindow.show()
+      return wallWindow.moveTop()
     }
     wallWindow.destroy()
   }
@@ -190,6 +214,13 @@ function openWall(): void {
     mainWindow.moveTop()
     win.moveTop()
   })
+  // The whole window is its own title bar: drag it anywhere. A double click, or dropping it at the top edge, fills that screen.
+  if (!external)
+    win.on('maximize', () => {
+      win.unmaximize()
+      // The page's own full screen, so its button and double click also lead out of it.
+      void win.webContents.executeJavaScript('document.documentElement.requestFullscreen()', true).catch(() => undefined)
+    })
   if (!external) fitZoom(win)
   else win.once('ready-to-show', coverProjector)
   if (external) {
@@ -202,10 +233,22 @@ function openWall(): void {
     // Esc only leaves full screen: closing the big screen by accident in the middle of the night is worse.
     if (input.key === 'Escape' && !external && win.isFullScreen()) win.setFullScreen(false)
   })
+  // Alt+F4 must not take the big screen away in the middle of the night; it closes with the app or from its button.
+  win.on('close', (e) => {
+    if (!quitting) e.preventDefault()
+  })
+  win.webContents.on('render-process-gone', () => {
+    if (!win.isDestroyed()) win.webContents.reload()
+  })
   win.on('closed', () => {
     if (wallWindow === win) wallWindow = null
   })
   void win.loadURL(rendererUrl('?view=wall'))
+}
+
+function closeWall(): void {
+  wallPutAway = true
+  wallWindow?.destroy()
 }
 
 const broadcast = (): void => {
@@ -239,7 +282,7 @@ app.whenReady().then(async () => {
   speech = new WhisperSpeech(join(tools, 'whisper'))
   cutout = new Cutout(join(tools, 'cutout'))
   speech.start()
-  registerIpc(svc, openWall, speech, cutout, fullSize)
+  registerIpc(svc, { open: openWall, close: closeWall, isOpen: () => Boolean(wallWindow && !wallWindow.isDestroyed() && wallWindow.isVisible()) }, speech, cutout, fullSize)
 
   // One-off import without the folder dialog: electron . --import-photos="C:\\path\\to\\photos"
   const importArg = process.argv.find((a) => a.startsWith('--import-photos='))
@@ -268,7 +311,10 @@ app.whenReady().then(async () => {
   })
 })
 
-app.on('before-quit', () => db?.flush())
+app.on('before-quit', () => {
+  quitting = true
+  db?.flush()
+})
 app.on('will-quit', () => {
   speech?.stop()
   cutout?.stop()
@@ -284,7 +330,7 @@ else
   app.on('second-instance', () => {
     if (mainWindow && !mainWindow.isDestroyed()) {
       if (mainWindow.isMinimized()) mainWindow.restore()
-      if (!wallWindow || wallWindow.isDestroyed()) openWall()
+      if (!wallPutAway && (!wallWindow || wallWindow.isDestroyed())) openWall()
       mainWindow.focus()
     }
   })

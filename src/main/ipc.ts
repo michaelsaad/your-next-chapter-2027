@@ -17,7 +17,7 @@ const pngBuffer = (dataUrl: string): Buffer => {
 
 const safeName = (name: string): string => name.replace(/[\\/:*?"<>|]+/g, '').slice(0, 120) || 'card.png'
 
-export function registerIpc(svc: AppService, openWall: () => void, speech: WhisperSpeech, cutout: Cutout, fullSize: (on: boolean) => void): void {
+export function registerIpc(svc: AppService, wall: { open(): void; close(): void; isOpen(): boolean }, speech: WhisperSpeech, cutout: Cutout, fullSize: (on: boolean) => void): void {
   const exportsDir = join(app.getPath('pictures'), 'Your Next Chapter 2027')
 
   const handlers: Record<string, Handler> = {
@@ -57,7 +57,9 @@ export function registerIpc(svc: AppService, openWall: () => void, speech: Whisp
 
     'wall.cards': (sid: number) => svc.wallCards(sid),
     'wall.admit': (rid: number) => svc.admit(rid),
-    'wall.open': () => openWall(),
+    'wall.open': () => wall.open(),
+    'wall.close': () => wall.close(),
+    'wall.isOpen': () => wall.isOpen(),
 
     'files.savePng': async (dataUrl: string, suggested: string) => {
       mkdirSync(exportsDir, { recursive: true })

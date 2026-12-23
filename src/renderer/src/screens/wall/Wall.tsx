@@ -138,6 +138,14 @@ export function Wall({ standalone = false }: { standalone?: boolean }): React.JS
         </div>
       )}
 
+      {/* Drag the window from anywhere. The corner of the button is left out: Windows ignores a no-drag hole there. */}
+      {standalone && !full && (
+        <>
+          <div className="absolute inset-x-0 bottom-0 top-20 z-20 [-webkit-app-region:drag]" />
+          <div className="absolute left-60 right-0 top-0 z-20 h-20 [-webkit-app-region:drag]" />
+        </>
+      )}
+
       {standalone && !full && (
         <button onClick={toggleFull} onDoubleClick={(e) => e.stopPropagation()} className="absolute left-4 top-4 z-30 flex items-center gap-2 rounded-full border border-gold/40 bg-ink/80 px-5 py-2.5 text-base text-gold-soft transition hover:bg-gold/15">
           <Maximize2 className="h-5 w-5" />
